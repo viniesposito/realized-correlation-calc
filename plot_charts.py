@@ -53,8 +53,11 @@ def finish(fig, ax, path: Path, source: str):
     fig.text(0.07, 0.02, source, fontsize=8.5, color=MUTED)
     fig.subplots_adjust(left=0.07, right=0.93, top=0.84, bottom=0.13)
     fig.savefig(path, facecolor=SURFACE)
+    # blog variant: 2x resolution, transparent background (assumes a light page)
+    hires = path.with_name(path.stem + "_transparent.png")
+    fig.savefig(hires, dpi=300, transparent=True)
     plt.close(fig)
-    print(f"wrote {path.relative_to(ROOT)}")
+    print(f"wrote {path.relative_to(ROOT)} + {hires.name}")
 
 
 def chart_realized(realized: pd.Series):
