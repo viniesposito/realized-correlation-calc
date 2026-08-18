@@ -84,11 +84,14 @@ def chart_realized(realized: pd.Series):
 
 def chart_overlay(realized: pd.Series, implied: pd.Series):
     fig, ax = base_axes(
-        "Implied vs Realized Correlation",
-        "Cboe COR3M implied correlation vs 63-day realized, top-50 S&P 500 basket, daily",
+        "Implied vs Realized Correlation: Regime View",
+        "Both series as of date t: COR3M looks forward 3 months, realized looks back "
+        "63 trading days — a coincident regime picture, not a premium measure",
     )
-    ax.plot(implied.index, implied.values, color=TAUPE, linewidth=1.8, label="Implied (COR3M)")
-    ax.plot(realized.index, realized.values, color=INK, linewidth=2.0, label="Realized (63d)")
+    ax.plot(implied.index, implied.values, color=TAUPE, linewidth=1.8,
+            label="Implied (COR3M, forward 3M)")
+    ax.plot(realized.index, realized.values, color=INK, linewidth=2.0,
+            label="Realized (trailing 63d)")
 
     # identity comes from the adjacent line end; label text stays in ink so the
     # low-contrast taupe series still reads (relief rule)
@@ -100,8 +103,45 @@ def chart_overlay(realized: pd.Series, implied: pd.Series):
     ax.legend(loc="upper right", frameon=False, fontsize=10, labelcolor=INK_SECONDARY)
     ax.set_ylim(0, max(0.6, implied.max() * 1.12, realized.max() * 1.12))
     finish(fig, ax, OUT_DIR / "implied_vs_realized.png",
-           "Implied: Cboe COR3M index. Realized: computed from daily returns and "
-           "market-cap weights (Yahoo Finance data), Cboe COR3M basket methodology.")
+           "Implied: Cboe COR3M index; realized: from daily returns and market-cap "
+           "weights (Yahoo Finance), COR3M basket methodology.")
+
+
+def chart_premium(realized: pd.Series, implied: pd.Series):
+    """Implied at t vs realized over the FOLLOWING 63 trading days.
+
+    realized is indexed by window end, so shift(-63) puts the window covering
+    (t, t+63] at date t -- the correlation a seller of implied at t went on to
+    experience. The series necessarily stops 63 trading days before today.
+    """
+    fwd = realized.shift(-63)
+    df = pd.DataFrame({"implied": implied, "fwd": fwd}).dropna()
+    gap = df["implied"] - df["fwd"]
+
+    fig, ax = base_axes(
+        "Correlation Risk Premium",
+        "COR3M implied at t vs realized over the following 63 trading days "
+        f"(matched horizons) · mean gap {gap.mean():+.3f}",
+    )
+    ax.fill_between(df.index, df["implied"], df["fwd"], where=df["implied"] >= df["fwd"],
+                    color=MINT, alpha=0.45, interpolate=True, linewidth=0)
+    ax.fill_between(df.index, df["implied"], df["fwd"], where=df["implied"] < df["fwd"],
+                    color=AQUA, alpha=0.40, interpolate=True, linewidth=0)
+    ax.plot(df.index, df["implied"], color=TAUPE, linewidth=1.8,
+            label="Implied (COR3M at t)")
+    ax.plot(df.index, df["fwd"], color=INK, linewidth=2.0,
+            label="Subsequent realized (next 63d)")
+
+    for col, label in (("implied", "Implied"), ("fwd", "Realized")):
+        ax.annotate(label, (df.index[-1], df[col].iloc[-1]), xytext=(8, -3),
+                    textcoords="offset points", fontsize=10, color=INK,
+                    fontweight="bold", annotation_clip=False)
+
+    ax.legend(loc="upper right", frameon=False, fontsize=10, labelcolor=INK_SECONDARY)
+    ax.set_ylim(0, max(0.6, df.max().max() * 1.12))
+    finish(fig, ax, OUT_DIR / "correlation_premium.png",
+           "Shaded: implied minus subsequently realized — gross carry of selling "
+           "correlation at t (mint: premium earned; aqua: realized overshot).")
 
 
 if __name__ == "__main__":
@@ -112,3 +152,4 @@ if __name__ == "__main__":
     implied = cor3m.loc[realized.index[0]:]
     chart_realized(realized)
     chart_overlay(realized, implied)
+    chart_premium(realized, implied)

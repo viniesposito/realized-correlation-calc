@@ -14,6 +14,25 @@ with realized volatilities in place of implied ones.
 
 ![Implied vs realized correlation](output/implied_vs_realized.png)
 
+![Correlation risk premium](output/correlation_premium.png)
+
+## Time direction: regime view vs premium view
+
+The two implied-vs-realized charts answer different questions, and the
+distinction is easy to blur:
+
+- **Regime view** (second chart): both series plotted as of date *t*. COR3M
+  looks *forward* three months; the realized series looks *back* 63 trading
+  days. Useful for reading the correlation regime, but it compares two
+  different time windows, so it cannot show what selling implied correlation
+  actually earned.
+- **Premium view** (third chart): implied at *t* against realized over the
+  *following* 63 trading days — matched horizons, the comparison a seller of
+  implied correlation actually faces. The shaded gap is the gross carry: mint
+  when the premium was earned, aqua when subsequently-realized correlation
+  overshot what was implied (Volmageddon, COVID, the 2025 tariff shock). The
+  premium series necessarily stops 63 trading days before the present.
+
 ## Methodology
 
 For a portfolio with weights $w_i$, index variance decomposes as
